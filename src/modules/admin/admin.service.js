@@ -2,18 +2,19 @@ import { prisma } from "../../config/db.js";
 
 const ALLOWED_ROLES = ["CUSTOMER", "OWNER", "ADMIN"];
 
-export async function getAdminUsers({ role, search }) {
+export async function getAdminUsers({ role, search } = {}) {
   const where = {};
 
-  if (role && ALLOWED_ROLES.includes(String(role).toUpperCase())) {
-    where.role = String(role).toUpperCase();
+  if (role && ["CUSTOMER", "OWNER", "ADMIN"].includes(role.toUpperCase())) {
+    where.role = role.toUpperCase();
   }
 
-  if (search && String(search).trim()) {
-    const q = String(search).trim();
+  if (search?.trim()) {
+    const q = search.trim();
     where.OR = [
       { name: { contains: q, mode: "insensitive" } },
       { email: { contains: q, mode: "insensitive" } },
+      { phone: { contains: q, mode: "insensitive" } },
     ];
   }
 
@@ -24,14 +25,13 @@ export async function getAdminUsers({ role, search }) {
       id: true,
       name: true,
       email: true,
+      phone: true, // <-- এইটা missing ছিল
       role: true,
       isBlocked: true,
       createdAt: true,
       _count: {
         select: {
-          customerBookings: true,
-          ownerBookings: true,
-          vehicles: true,
+          vehicles: true, // schema-তে relation না থাকলে এই লাইনটা বাদ দিন
         },
       },
     },
@@ -41,13 +41,11 @@ export async function getAdminUsers({ role, search }) {
     id: u.id,
     name: u.name,
     email: u.email,
+    phone: u.phone || null, // <-- return-এও যোগ করুন
     role: u.role,
     status: u.isBlocked ? "Blocked" : "Active",
-    tripsOrFleet:
-      u.role === "OWNER"
-        ? u._count.vehicles
-        : u._count.customerBookings,
-    joinedAt: u.createdAt.toISOString().slice(0, 10),
+    fleetCount: u._count?.vehicles ?? 0,
+    createdAt: u.createdAt,
   }));
 }
 

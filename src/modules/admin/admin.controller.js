@@ -87,3 +87,38 @@ export async function deleteUserController(req, res, next) {
     next(err);
   }
 }
+
+export async function listVehiclesController(req, res, next) {
+  try {
+    const vehicles = await prisma.vehicle.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return res.status(200).json({ success: true, vehicles });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function changeVehicleStatusController(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { status } = req.body || {};
+    const vehicle = await prisma.vehicle.update({
+      where: { id },
+      data: { status },
+    });
+    return res.status(200).json({ success: true, vehicle });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteVehicleController(req, res, next) {
+  try {
+    const { id } = req.params;
+    await prisma.vehicle.delete({ where: { id } });
+    return res.status(200).json({ success: true, message: "Vehicle deleted" });
+  } catch (err) {
+    next(err);
+  }
+}
